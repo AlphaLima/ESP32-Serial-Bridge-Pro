@@ -33,9 +33,19 @@ bool connectFailed=false;
 
 
 // Debugging
-bool bSioDebugRun = true;
-bool bSioDebugInit = true;
-bool bSioDebugError = true;
+// COM0 is a bridged device port: debug text is only written if debug is true
+const bool debug = false;
+bool bSioDebugRun = debug;
+bool bSioDebugInit = debug;
+bool bSioDebugError = debug;
+
+class NullPrint : public Print {
+  public:
+    size_t write(uint8_t) override { return 1; }
+    size_t write(const uint8_t*, size_t n) override { return n; }
+};
+NullPrint nullPrint;
+Print& Log = debug ? static_cast<Print&>(Serial) : static_cast<Print&>(nullPrint);
 String WiFiClientState = "";
 
 // Webserver

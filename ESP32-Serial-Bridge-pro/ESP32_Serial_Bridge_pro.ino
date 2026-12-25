@@ -56,7 +56,6 @@ char szTmp[TMP_BUF_SIZE];
 
 #define bufferSize 127
 uint8_t buf1[NUM_HW_COM][bufferSize];
-uint16_t i1[NUM_HW_COM] ;
 
 uint8_t buf2[NUM_HW_COM][bufferSize + 2];
 uint16_t i2[NUM_HW_COM];
@@ -92,7 +91,7 @@ SemaphoreHandle_t barrierSemaphore = xSemaphoreCreateCounting( NUM_HW_COM, 0 );
 
 
 HardwareSerial* HW_SERIAL[3] = {&Serial, &Serial1 , &Serial2};
-HardwareSerial* Debug_COM = HW_SERIAL[DEBUG_COM_PORT];
+HardwareSerial* Debug_COM = debug ? HW_SERIAL[DEBUG_COM_PORT] : NULL;
 #define MAX_NMEA_CLIENTS 4
 
 #define UART_5_BIT 0x00
@@ -168,8 +167,8 @@ void InitSerial(int No)
   {
     default:
     case 'N':  ulParam |= UART_NO_PARITY;   break;
-    case 'O':  ulParam |= UART_EVEN_PARITY; break;
-    case 'E':  ulParam |= UART_ODD_PARITY;  break;
+    case 'O':  ulParam |= UART_ODD_PARITY;  break;
+    case 'E':  ulParam |= UART_EVEN_PARITY; break;
   }
   pinMode(COM[No].RxPin, INPUT_PULLUP);
   pinMode(COM[No].TxPin, INPUT_PULLUP);
@@ -383,9 +382,9 @@ void handleSetting(AsyncWebServerRequest *request) {
   for (i = 0; i < params; i++) {
     AsyncWebParameter* p = request->getParam(i);
     if (p->isFile()) {
-      Serial.printf("_FILE[%s]: %s, size: %u\n", p->name().c_str(), p->value().c_str(), p->size());
+      Log.printf("_FILE[%s]: %s, size: %u\n", p->name().c_str(), p->value().c_str(), p->size());
     } else if (p->isPost()) {
-      Serial.printf("_POST[%s]: %s\n", p->name().c_str(), p->value().c_str());
+      Log.printf("_POST[%s]: %s\n", p->name().c_str(), p->value().c_str());
 
       if (p->name() == "WiFi_ssid") {
         //p->value().toCharArray(ssid, sizeof(ssid));
@@ -403,19 +402,19 @@ void handleSetting(AsyncWebServerRequest *request) {
       if (p->name() == "receiverName") {
         //p->value().toCharArray(receiverName, sizeof(receiverName));
         receiverName = p->value();
-        Serial.print("receiverName is now: ");
-        Serial.println(receiverName);
+        Log.print("receiverName is now: ");
+        Log.println(receiverName);
       }
 /*      
       if (p->name() == "login_username") {
         login_username = p->value();
-        Serial.print("login_username is now: ");
-        Serial.println(login_username);        
+        Log.print("login_username is now: ");
+        Log.println(login_username);        
       }
       if (p->name() == "login_password") {
         login_password = p->value();
-        Serial.print("login_password is now: ");
-        Serial.println(login_password);            
+        Log.print("login_password is now: ");
+        Log.println(login_password);            
       }
 
       if (p->name() == "bLoginEnable") {
@@ -436,22 +435,22 @@ void handleSetting(AsyncWebServerRequest *request) {
 
       if (p->name() == "TCPPort0") {
         COM[0].Port = atol(p->value().c_str());
-        Serial.println(COM[0].Port);
+        Log.println(COM[0].Port);
         InitSerial(0);
       }
       if (p->name() == "TCPPort1") {
         COM[1].Port = atol(p->value().c_str());
-        Serial.println(COM[1].Port);
+        Log.println(COM[1].Port);
         InitSerial(1);
       }
       if (p->name() == "TCPPort2") {
         COM[2].Port = atol(p->value().c_str());
-        Serial.println(COM[2].Port);
+        Log.println(COM[2].Port);
         InitSerial(2);
       }
 
       if (p->name() == "NMEAPass0") {
-        Serial.println(p->value().c_str());
+        Log.println(p->value().c_str());
         COM[0].NoNMEAPass = 0;
         for (int i = 0; i < MAX_NO_FILTER ;  i++)
         {
@@ -460,16 +459,16 @@ void handleSetting(AsyncWebServerRequest *request) {
           {
             COM[0].NoNMEAPass = i + 1;
             COM[0].NMEAPass[i].trim();
-            Serial.print( "\n Pass 0: ");
-            Serial.print( " Sentence:"); Serial.print( i );    Serial.print( " : ");
-            Serial.println( COM[0].NMEAPass[i]);
+            Log.print( "\n Pass 0: ");
+            Log.print( " Sentence:"); Log.print( i );    Log.print( " : ");
+            Log.println( COM[0].NMEAPass[i]);
           }
         }
-        Serial.println( COM[0].NoNMEAPass);
+        Log.println( COM[0].NoNMEAPass);
       }
 
       if (p->name() == "NMEAPass1") {
-        Serial.println(p->value().c_str());
+        Log.println(p->value().c_str());
         COM[1].NoNMEAPass = 0;
         for (int i = 0; i < MAX_NO_FILTER ;  i++)
         {
@@ -478,16 +477,16 @@ void handleSetting(AsyncWebServerRequest *request) {
           {
             COM[1].NoNMEAPass = i + 1;
             COM[1].NMEAPass[i].trim();
-            Serial.print( "\n Pass 1: ");
-            Serial.print( " Sentence:"); Serial.print( i );    Serial.print( " : ");
-            Serial.println( COM[1].NMEAPass[i]);
+            Log.print( "\n Pass 1: ");
+            Log.print( " Sentence:"); Log.print( i );    Log.print( " : ");
+            Log.println( COM[1].NMEAPass[i]);
           }
         }
-        Serial.println( COM[1].NoNMEAPass);
+        Log.println( COM[1].NoNMEAPass);
       }
 
       if (p->name() == "NMEAPass2") {
-        Serial.println(p->value().c_str());
+        Log.println(p->value().c_str());
         COM[2].NoNMEAPass = 0;
         for (int i = 0; i < MAX_NO_FILTER ;  i++)
         {
@@ -496,16 +495,16 @@ void handleSetting(AsyncWebServerRequest *request) {
           {
             COM[2].NoNMEAPass = i + 1;
             COM[2].NMEAPass[i].trim();
-            Serial.print( "\n Pass 2: ");
-            Serial.print( " Sentence:"); Serial.print( i );    Serial.print( " : ");
-            Serial.println( COM[2].NMEAPass[i]);
+            Log.print( "\n Pass 2: ");
+            Log.print( " Sentence:"); Log.print( i );    Log.print( " : ");
+            Log.println( COM[2].NMEAPass[i]);
           }
         }
-        Serial.println( COM[2].NoNMEAPass);
+        Log.println( COM[2].NoNMEAPass);
       }
 
       if (p->name() == "NMEABlock0") {
-        Serial.println(p->value().c_str());
+        Log.println(p->value().c_str());
         COM[0].NoNMEABlock = 0;
         for (int i = 0; i < MAX_NO_FILTER ;  i++)
         {
@@ -514,16 +513,16 @@ void handleSetting(AsyncWebServerRequest *request) {
           {
             COM[0].NoNMEABlock = i + 1;
             COM[0].NMEABlock[i].trim();
-            Serial.print( "\n Block 0: ");
-            Serial.print( " Sentence:"); Serial.print( i );    Serial.print( " : ");
-            Serial.println( COM[0].NMEABlock[i]);
+            Log.print( "\n Block 0: ");
+            Log.print( " Sentence:"); Log.print( i );    Log.print( " : ");
+            Log.println( COM[0].NMEABlock[i]);
           }
         }
-        Serial.println( COM[0].NoNMEABlock);
+        Log.println( COM[0].NoNMEABlock);
       }
 
       if (p->name() == "NMEABlock1") {
-        Serial.println(p->value().c_str());
+        Log.println(p->value().c_str());
         COM[1].NoNMEABlock = 0;
         for (int i = 0; i < MAX_NO_FILTER ;  i++)
         {
@@ -532,16 +531,16 @@ void handleSetting(AsyncWebServerRequest *request) {
           {
             COM[1].NoNMEABlock = i + 1;
             COM[1].NMEABlock[i].trim();
-            Serial.print( "\n Block 1:");
-            Serial.print( " Sentence:"); Serial.print( i );    Serial.print( " : ");
-            Serial.println( COM[1].NMEABlock[i]);
+            Log.print( "\n Block 1:");
+            Log.print( " Sentence:"); Log.print( i );    Log.print( " : ");
+            Log.println( COM[1].NMEABlock[i]);
           }
         }
-        Serial.println( COM[1].NoNMEABlock);
+        Log.println( COM[1].NoNMEABlock);
       }
 
       if (p->name() == "NMEABlock2") {
-        Serial.println(p->value().c_str());
+        Log.println(p->value().c_str());
         COM[2].NoNMEABlock = 0;
         for (int i = 0; i < MAX_NO_FILTER ;  i++)
         {
@@ -550,15 +549,15 @@ void handleSetting(AsyncWebServerRequest *request) {
           {
             COM[2].NoNMEABlock = i + 1;
             COM[2].NMEABlock[i].trim();
-            Serial.print( "\n Block 2: ");
-            Serial.print( " Sentence:"); Serial.print( i );    Serial.print( " : ");
-            Serial.println( COM[2].NMEABlock[i]);
+            Log.print( "\n Block 2: ");
+            Log.print( " Sentence:"); Log.print( i );    Log.print( " : ");
+            Log.println( COM[2].NMEABlock[i]);
           }
         }
-        Serial.println( COM[2].NoNMEABlock);
+        Log.println( COM[2].NoNMEABlock);
       }
     } else {
-      Serial.printf("_GET[%s]: %s\n", p->name().c_str(), p->value().c_str());
+      Log.printf("_GET[%s]: %s\n", p->name().c_str(), p->value().c_str());
 
 
       if (p->name() == "bCloseAP") {
@@ -566,7 +565,7 @@ void handleSetting(AsyncWebServerRequest *request) {
           openAP = true;
         else
           openAP = false;
-        Serial.print(p->name());    Serial.println(p->value());
+        Log.print(p->name());    Log.println(p->value());
       }
       if (p->name() == "WiFi_ssid") {
         //p->value().toCharArray(ssid, sizeof(ssid));
@@ -579,20 +578,20 @@ void handleSetting(AsyncWebServerRequest *request) {
 
       if (p->name() == "iWiFiSearchTime") {
         iWiFiSearchTime = atoi(p->value().c_str());
-        Serial.print("iWiFiSearchTime is now: ");
-        Serial.println(iWiFiSearchTime);
+        Log.print("iWiFiSearchTime is now: ");
+        Log.println(iWiFiSearchTime);
       }
 
       if (p->name() == "iWiFiTxPower") {
         iWiFiTxPower = atoi(p->value().c_str());
-        Serial.print("iWiFiTxPower is now: ");
-        Serial.println(iWiFiTxPower);
+        Log.print("iWiFiTxPower is now: ");
+        Log.println(iWiFiTxPower);
       }
       
       if (p->name() == "receiverName") {
         receiverName = p->value();
-        Serial.print("receiverName is now: ");
-        Serial.println(receiverName);
+        Log.print("receiverName is now: ");
+        Log.println(receiverName);
       }
 
 
@@ -631,7 +630,7 @@ void handleSetting(AsyncWebServerRequest *request) {
       }
       if (p->name() == "COM2Data") {
         COM[2].Data = atoi(p->value().c_str());
-        Serial.println(   COM[0].Data);
+        Log.println(   COM[0].Data);
         InitSerial(2);
       }
 
@@ -765,7 +764,7 @@ void handleSetting(AsyncWebServerRequest *request) {
 
     }//if is GET parameter
   }//for in parameter
-  Serial.println("save Config");
+  Log.println("save Config");
 
   saveConfig();
 
@@ -799,28 +798,28 @@ void setup_wifi(void*) {
     //  WiFi.softAPConfig(apIP, apIP, IPAddress(255, 255, 255, 0));
     WiFi.softAP(receiverName.c_str(), AP_pw.c_str());
 
-    if (bSioDebugInit) Serial.println("Deactivating Client WiFi.");
-    if (bSioDebugInit) Serial.print("Created WiFi Access Point: '");
-    if (bSioDebugInit) Serial.print(receiverName);
-    if (bSioDebugInit) Serial.print("' Password: '");
-    if (bSioDebugInit) Serial.print(AP_pw);
-    if (bSioDebugInit) Serial.println("'");
-    if (bSioDebugInit) Serial.print("IP address: ");
-    if (bSioDebugInit) Serial.println( WiFi.softAPIP());
+    if (bSioDebugInit) Log.println("Deactivating Client WiFi.");
+    if (bSioDebugInit) Log.print("Created WiFi Access Point: '");
+    if (bSioDebugInit) Log.print(receiverName);
+    if (bSioDebugInit) Log.print("' Password: '");
+    if (bSioDebugInit) Log.print(AP_pw);
+    if (bSioDebugInit) Log.println("'");
+    if (bSioDebugInit) Log.print("IP address: ");
+    if (bSioDebugInit) Log.println( WiFi.softAPIP());
   } 
   else if (openAP) {
     WiFi.mode(WIFI_AP_STA);
 
     WiFi.softAP(receiverName.c_str(), AP_pw.c_str());
 
-    if (bSioDebugInit) Serial.println("");
-    if (bSioDebugInit) Serial.printf("Created WiFi: '");
-    if (bSioDebugInit) Serial.print(receiverName);
-    if (bSioDebugInit) Serial.print("' Password: '");
-    if (bSioDebugInit) Serial.print(AP_pw);
-    if (bSioDebugInit) Serial.println("'");
-    if (bSioDebugInit) Serial.print("IP address: ");
-    if (bSioDebugInit) Serial.println( WiFi.softAPIP()  );
+    if (bSioDebugInit) Log.println("");
+    if (bSioDebugInit) Log.printf("Created WiFi: '");
+    if (bSioDebugInit) Log.print(receiverName);
+    if (bSioDebugInit) Log.print("' Password: '");
+    if (bSioDebugInit) Log.print(AP_pw);
+    if (bSioDebugInit) Log.println("'");
+    if (bSioDebugInit) Log.print("IP address: ");
+    if (bSioDebugInit) Log.println( WiFi.softAPIP()  );
   } else {
     WiFi.mode(WIFI_STA);
   }
@@ -833,19 +832,19 @@ void setup_wifi(void*) {
   WiFi.disconnect(true);
   if (iWiFiSearchTime == 0)
   {
-    if (bSioDebugInit) Serial.print("WiFi Station mode disabled!");
+    if (bSioDebugInit) Log.print("WiFi Station mode disabled!");
   }
   else
   {
     WiFi.mode(WIFI_MODE_APSTA);
 
 
-    if (bSioDebugInit) Serial.println("");
-    if (bSioDebugInit) Serial.print("Connecting to WiFi: '");
-    if (bSioDebugInit) Serial.print(WiFi_ssid);
-    if (bSioDebugInit) Serial.print("' Password: '");
-    if (bSioDebugInit) Serial.print(WiFi_pw);
-    if (bSioDebugInit) Serial.println("'");
+    if (bSioDebugInit) Log.println("");
+    if (bSioDebugInit) Log.print("Connecting to WiFi: '");
+    if (bSioDebugInit) Log.print(WiFi_ssid);
+    if (bSioDebugInit) Log.print("' Password: '");
+    if (bSioDebugInit) Log.print(WiFi_pw);
+    if (bSioDebugInit) Log.println("'");
 
     WiFi.begin(WiFi_ssid.c_str(), WiFi_pw.c_str());
     if (openAP == false) {
@@ -857,14 +856,14 @@ void setup_wifi(void*) {
 
     while ( (WiFi.status() != WL_CONNECTED) && ((iCnt < (iWiFiSearchTime * 2)) || (iWiFiSearchTime < 0)) ) {
       delay(500);
-      if (bSioDebugInit) Serial.print(".");
+      if (bSioDebugInit) Log.print(".");
       iCnt++;
     }
-    if (bSioDebugInit) Serial.println("");
+    if (bSioDebugInit) Log.println("");
     if ( (iWiFiSearchTime > 0) && (iCnt >= (iWiFiSearchTime * 2)) ) {
-      if (bSioDebugError) Serial.print("Failed to connect to '");
-      if (bSioDebugError) Serial.print(WiFi_ssid);
-      if (bSioDebugError) Serial.println("'");
+      if (bSioDebugError) Log.print("Failed to connect to '");
+      if (bSioDebugError) Log.print(WiFi_ssid);
+      if (bSioDebugError) Log.println("'");
       
       WiFiClientState = "Failed to connect to '";
       WiFiClientState += WiFi_ssid;
@@ -873,11 +872,11 @@ void setup_wifi(void*) {
       setup_wifi(NULL);
     } else {
 
-      if(bSioDebugInit) Serial.println("");  
-      if(bSioDebugInit) Serial.print("Connected to: ");  
-      if(bSioDebugInit) Serial.print(WiFi_ssid);                     
-      if(bSioDebugInit) Serial.print(" IP address: ");
-      if(bSioDebugInit) Serial.println( WiFi.localIP()  );        
+      if(bSioDebugInit) Log.println("");  
+      if(bSioDebugInit) Log.print("Connected to: ");  
+      if(bSioDebugInit) Log.print(WiFi_ssid);                     
+      if(bSioDebugInit) Log.print(" IP address: ");
+      if(bSioDebugInit) Log.println( WiFi.localIP()  );        
 
 
 
@@ -885,7 +884,7 @@ void setup_wifi(void*) {
       //update_firmware();
     }
   }
-  esp_wifi_set_max_tx_power(iWiFiTxPower);  //lower WiFi Power
+  esp_wifi_set_max_tx_power(iWiFiTxPower);  // unit 0.25 dBm: 20 = 5 dBm, 80 = 20 dBm
 }
 
 int setup_spiffs() {
@@ -910,46 +909,46 @@ void setup_webserver(void *) {
 
   server.on("/set",  HTTP_ANY, handleSetting); //access protected
   server.onNotFound([](AsyncWebServerRequest * request) {    
-    Serial.printf("NOT_FOUND: ");
+    Log.printf("NOT_FOUND: ");
     if (request->method() == HTTP_GET)
-      Serial.printf("GET");
+      Log.printf("GET");
     else if (request->method() == HTTP_POST)
-      Serial.printf("POST");
+      Log.printf("POST");
     else if (request->method() == HTTP_DELETE)
-      Serial.printf("DELETE");
+      Log.printf("DELETE");
     else if (request->method() == HTTP_PUT)
-      Serial.printf("PUT");
+      Log.printf("PUT");
     else if (request->method() == HTTP_PATCH)
-      Serial.printf("PATCH");
+      Log.printf("PATCH");
     else if (request->method() == HTTP_HEAD)
-      Serial.printf("HEAD");
+      Log.printf("HEAD");
     else if (request->method() == HTTP_OPTIONS)
-      Serial.printf("OPTIONS");
+      Log.printf("OPTIONS");
     else
-      Serial.printf("UNKNOWN");
-    Serial.printf(" http://%s%s\n", request->host().c_str(), request->url().c_str());
+      Log.printf("UNKNOWN");
+    Log.printf(" http://%s%s\n", request->host().c_str(), request->url().c_str());
 
     if (request->contentLength()) {
-      Serial.printf("_CONTENT_TYPE: %s\n", request->contentType().c_str());
-      Serial.printf("_CONTENT_LENGTH: %u\n", request->contentLength());
+      Log.printf("_CONTENT_TYPE: %s\n", request->contentType().c_str());
+      Log.printf("_CONTENT_LENGTH: %u\n", request->contentLength());
     }
 
     int headers = request->headers();
     int i;
     for (i = 0; i < headers; i++) {
       AsyncWebHeader* h = request->getHeader(i);
-      Serial.printf("_HEADER[%s]: %s\n", h->name().c_str(), h->value().c_str());
+      Log.printf("_HEADER[%s]: %s\n", h->name().c_str(), h->value().c_str());
     }
 
     int params = request->params();
     for (i = 0; i < params; i++) {
       AsyncWebParameter* p = request->getParam(i);
       if (p->isFile()) {
-        Serial.printf("_FILE[%s]: %s, size: %u\n", p->name().c_str(), p->value().c_str(), p->size());
+        Log.printf("_FILE[%s]: %s, size: %u\n", p->name().c_str(), p->value().c_str(), p->size());
       } else if (p->isPost()) {
-        Serial.printf("_POST[%s]: %s\n", p->name().c_str(), p->value().c_str());
+        Log.printf("_POST[%s]: %s\n", p->name().c_str(), p->value().c_str());
       } else {
-        Serial.printf("_GET[%s]: %s\n", p->name().c_str(), p->value().c_str());
+        Log.printf("_GET[%s]: %s\n", p->name().c_str(), p->value().c_str());
       }
     }
 
@@ -1137,7 +1136,6 @@ void setup() {
   for(int i= 0; i < NUM_HW_COM; i++)
   {
     hwserver[i] = NULL;
-    i1[i] =0;
     i2[i] =0;
     COM[i].WriteSemaphore = xSemaphoreCreateMutex ( );       
     COM[i].ReadSemaphore  = xSemaphoreCreateMutex( );           
@@ -1176,9 +1174,6 @@ void setup() {
   
 #endif
 
-  HW_SERIAL[0]->println("\r\n==================\r\nCOM0:\r\n==================\r\n");
-  HW_SERIAL[1]->println("\r\n==================\r\nCOM1:\r\n==================\r\n");
-  HW_SERIAL[2]->println("\r\n==================\r\nCOM2:\r\n==================\r\n");
 
   static WiFiServer server_0(COM[0].Port);
   static WiFiServer server_1(COM[1].Port);
@@ -1225,21 +1220,21 @@ void setup() {
       type = "filesystem";
      SPIFFS.end();
     // NOTE: if updating SPIFFS this would be the place to unmount SPIFFS using SPIFFS.end()
-    Serial.println("Start updating " + type);
+    Log.println("Start updating " + type);
   })
   .onEnd([]() {
-    Serial.println("\nEnd");
+    Log.println("\nEnd");
   })
   .onProgress([](unsigned int progress, unsigned int total) {
-    Serial.printf("Progress: %u%%\r", (progress / (total / 100)));
+    Log.printf("Progress: %u%%\r", (progress / (total / 100)));
   })
   .onError([](ota_error_t error) {
-    Serial.printf("Error[%u]: ", error);
-    if (error == OTA_AUTH_ERROR) Serial.println("Auth Failed");
-    else if (error == OTA_BEGIN_ERROR) Serial.println("Begin Failed");
-    else if (error == OTA_CONNECT_ERROR) Serial.println("Connect Failed");
-    else if (error == OTA_RECEIVE_ERROR) Serial.println("Receive Failed");
-    else if (error == OTA_END_ERROR) Serial.println("End Failed");
+    Log.printf("Error[%u]: ", error);
+    if (error == OTA_AUTH_ERROR) Log.println("Auth Failed");
+    else if (error == OTA_BEGIN_ERROR) Log.println("Begin Failed");
+    else if (error == OTA_CONNECT_ERROR) Log.println("Connect Failed");
+    else if (error == OTA_RECEIVE_ERROR) Log.println("Receive Failed");
+    else if (error == OTA_END_ERROR) Log.println("End Failed");
   });
   // if DNSServer is started with "*" for domain name, it will reply with
   // provided IP to all DNS request
@@ -1256,7 +1251,6 @@ void setup() {
 for(int i= 0 ; i < NUM_HW_COM ; i++){
 char TaskName[50];
 sprintf(TaskName,"PortHandler#%u", i);
-Debug_COM = HW_SERIAL[0];
  if (Debug_COM != NULL) Debug_COM->print(TaskName);
  if (Debug_COM != NULL) Debug_COM->print("start!");
 delay(250);
@@ -1316,7 +1310,6 @@ unsigned long  oldTime=0;
         if (!hwclient[num][i] || !hwclient[num][i].connected()) {
           if (hwclient[num][i]) hwclient[num][i].stop();
           hwclient[num][i] = hwserver[num]->available();
-          Debug_COM = HW_SERIAL[0];
           if (Debug_COM != NULL) Debug_COM->print("New client for COM");
           if (Debug_COM != NULL) Debug_COM->print(num);
           if (Debug_COM != NULL) Debug_COM->print(" Client #");
@@ -1339,15 +1332,12 @@ unsigned long  oldTime=0;
     {
       if (hwclient[num][cln])
       {
-        while (hwclient[num][cln].available())
+        if (hwclient[num][cln].available())
         {
-          buf1[num][i1[num]] = (uint8_t)hwclient[num][cln].read(); // read char from client (LK8000 app)
-          if (i1[num] < bufferSize - 1) i1[num]++;
+          int len = hwclient[num][cln].read(buf1[num], bufferSize); // read from client (LK8000 app)
+          if (len > 0) COM_write(num, buf1[num], len); // now send to UART(num):
         }
-        COM_write(num, buf1[num], i1[num]); // now send to UART(num):
 
-        if (Debug_COM != NULL) Debug_COM->write(buf1[num], i1[num]); // now send to debug UART
-        i1[num] = 0;
       }
     }
   }    
@@ -1436,13 +1426,12 @@ bool bSend=false;
             COM_write(x, buf2[num], i2[num]);    
           }
         }               
-        i2[num] = 0;
       }
+      i2[num] = 0; // also after a blocked sentence
     }
   } else  { 
 #ifdef  TASK_HANDLER 
  
-Debug_COM = HW_SERIAL[0];
  /*  if (Debug_COM != NULL) Debug_COM->print(" suspent Task #");             
    if (Debug_COM != NULL) Debug_COM->println(num);*/
    vTaskSuspend(COM[num].TaskHandle);
@@ -1456,19 +1445,10 @@ Debug_COM = HW_SERIAL[0];
 
 
 /*************************************************************/
-unsigned long  oldTime2;
 void loop() {
 #ifdef OTA_HANDLER
   ArduinoOTA.handle();
 #endif // OTA_HANDLER
-
-  if( (micros() - oldTime2) > 10000)
-  {
-    oldTime2 = micros();
-
-    if (Debug_COM != NULL) Debug_COM->println(heap_caps_get_free_size(MALLOC_CAP_8BIT)); 
-    if (Debug_COM != NULL) Debug_COM->println("M"); 
-  } 
  
   for(int i= 0 ; i < NUM_HW_COM ; i++){  
 #ifdef  TASK_HANDLER    
