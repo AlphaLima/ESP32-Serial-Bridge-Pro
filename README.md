@@ -4,7 +4,37 @@ Transparent WiFi (TCP) to all three UART Bridge, supports both AP and STATION Wi
 
 **This is the advanced version of the ESP32-Serial-Bridge, now with a configuration website. It allows the entire configuration, NMEA Filter and cross serial data exchange. All configurable in the website.**
 
+**AccessPoint Configuration website:**  
+Open http://192.168.4.1 in a browser. The settings are grouped in tabs (screenshots with example values).
 
+### WiFi
+Station and access point settings
+
+<img width="760" alt="WiFi tab" src="images/web-wifi.png">
+
+### COM0
+Serial parameters, signal inversion, TCP port, forwarding and NMEA filter
+
+<img width="760" alt="COM0 tab" src="images/web-com0.png">
+
+### COM1
+
+<img width="760" alt="COM1 tab" src="images/web-com1.png">
+
+### COM2
+
+<img width="760" alt="COM2 tab" src="images/web-com2.png">
+
+### Bluetooth
+
+<img width="760" alt="Bluetooth tab" src="images/web-bluetooth.png">
+
+### Update
+Firmware update and update password
+
+<img width="760" alt="Update tab" src="images/web-update.png">
+
+===============================================================
 
 **Access Point:**  
 IP Address:  	192.168.4.1  
@@ -71,34 +101,3 @@ The PIN assignment has changed and may not look straight forward (other PINs are
 I recommend to start your project with a Node32s or compatible evaluation board. For a TTL to RS232 level conversion search google for "TTL RS3232 Converter"
 
 https://tech.scargill.net/wp-content/uploads/2017/05/ESP326.jpg
-
-
-**AccessPoint Configuration website:**  
-Open http://192.168.4.1 in a browser. The settings are grouped in tabs (screenshots with example values).
-
-### WiFi
-Station and access point settings
-
-<img width="760" alt="WiFi tab" src="images/web-wifi.png">
-
-### COM0
-Serial parameters, signal inversion, TCP port, forwarding and NMEA filter
-
-<img width="760" alt="COM0 tab" src="images/web-com0.png">
-
-### COM1
-
-<img width="760" alt="COM1 tab" src="images/web-com1.png">
-
-### COM2
-
-<img width="760" alt="COM2 tab" src="images/web-com2.png">
-
-### Bluetooth
-
-<img width="760" alt="Bluetooth tab" src="images/web-bluetooth.png">
-
-### Update
-Firmware update and update password
-
-<img width="760" alt="Update tab" src="images/web-update.png">
