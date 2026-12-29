@@ -1,7 +1,7 @@
 #ifndef GLOBAL_H
 #define GLOBAL_H
 
-#define VERSION "1.09"
+#define VERSION "1.10"
 /* Version history
  *  V0.01   22.11.2017  First ESP32 port
  */

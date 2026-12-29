@@ -37,6 +37,7 @@
   nav button[aria-selected=true] { color:var(--accent); border-bottom-color:var(--accent); font-weight:600; }
   .panel[hidden] { display:none; }
   input[type=file] { max-width:100%; color:var(--text); }
+  a { color:var(--accent); }
   progress { width:100%; margin-top:10px; }
   #toast { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); padding:8px 16px;
     border-radius:8px; background:#111827; color:#fff; display:none; }
@@ -118,6 +119,8 @@
 
   <section class="panel" hidden>
     <h2>Firmware update</h2>
+    <p><a href="https://github.com/AlphaLima/ESP32-Serial-Bridge-Pro/releases/latest" target="_blank" rel="noopener">Download new versions from GitHub</a></p>
+    <p class="hint">Needs internet access. Download the file first, then select it below.</p>
     <p class="hint" id="updateOff" hidden>Disabled until an update password is set below.</p>
     <label class="field" for="updateFile">Firmware file (ESP32_Serial_Bridge_pro.ino.bin)</label>
     <input type="file" id="updateFile" accept=".bin">
