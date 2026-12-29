@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serial Bridge - Settings</title>
+<link rel="icon" href="/favicon.png" type="image/png">
+<style>
+  :root { --bg:#f3f4f6; --card:#fff; --text:#1f2937; --muted:#6b7280; --line:#d1d5db; --accent:#2563eb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111827; --card:#1f2937; --text:#f3f4f6; --muted:#9ca3af; --line:#374151; --accent:#3b82f6; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--text); font:15px/1.4 system-ui,Arial,sans-serif; }
+  main { max-width:960px; margin:0 auto; }
+  header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+  header img { width:36px; height:36px; }
+  h1 { font-size:22px; margin:0; flex:1; }
+  h2 { font-size:17px; margin:0 0 10px; }
+  .status { color:var(--muted); font-size:13px; width:100%; }
+  .grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); margin-bottom:12px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  label.field { display:block; margin:10px 0 0; font-size:13px; color:var(--muted); }
+  .row { display:flex; gap:6px; }
+  .row select:first-child:not(:only-child) { flex:0 0 38%; }
+  input[type=text], input[type=password], select {
+    width:100%; min-width:0; padding:6px 8px; font:inherit; color:var(--text);
+    background:var(--card); border:1px solid var(--line); border-radius:6px; }
+  button { padding:6px 12px; font:inherit; border:0; border-radius:6px; background:var(--accent); color:#fff; cursor:pointer; white-space:nowrap; }
+  .check { display:flex; align-items:center; gap:8px; margin-top:8px; }
+  .hint { font-size:12px; color:var(--muted); margin:6px 0 0; }
+  fieldset { border:0; border-top:1px solid var(--line); margin:14px 0 0; padding:6px 0 0; }
+  legend { font-size:13px; color:var(--muted); padding:0 6px 0 0; }
+  nav { display:flex; gap:4px; overflow-x:auto; border-bottom:1px solid var(--line); margin-bottom:12px; }
+  nav button { background:none; color:var(--muted); border-radius:0; border-bottom:3px solid transparent; }
+  nav button[aria-selected=true] { color:var(--accent); border-bottom-color:var(--accent); font-weight:600; }
+  .panel[hidden] { display:none; }
+  #toast { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); padding:8px 16px;
+    border-radius:8px; background:#111827; color:#fff; display:none; }
+  #toast.error { background:#b91c1c; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="/favicon.png" alt="">
+    <h1 id="headline">Serial Bridge</h1>
+    <button type="button" id="restart">Restart</button>
+    <div class="status"><span id="firmware_rev"></span> &middot; <span id="net_state">Loading...</span></div>
+  </header>
+
+  <nav role="tablist" id="tabs"></nav>
+
+  <div class="grid panel">
+    <section>
+      <h2>WiFi (station)</h2>
+      <form>
+        <label class="field" for="WiFi_ssid">SSID</label>
+        <input type="text" id="WiFi_ssid" name="WiFi_ssid">
+        <label class="field" for="WiFi_pw">Password</label>
+        <div class="row">
+          <input type="password" id="WiFi_pw" name="WiFi_pw" value="********" autocomplete="new-password">
+          <button type="submit">Save</button>
+        </div>
+      </form>
+      <label class="field" for="iWiFiSearchTime">Search for this WiFi after startup</label>
+      <select id="iWiFiSearchTime">
+        <option value="0">disabled</option>
+        <option value="10">10 s</option>
+        <option value="20">20 s</option>
+        <option value="30">30 s</option>
+        <option value="45">45 s</option>
+        <option value="60">1 min</option>
+        <option value="300">5 min</option>
+        <option value="-1">until found</option>
+      </select>
+      <p class="hint">Effective after restart.</p>
+    </section>
+
+    <section>
+      <h2>Access point</h2>
+      <form>
+        <label class="field" for="receiverName">Receiver name (SSID and Bluetooth name)</label>
+        <div class="row">
+          <input type="text" id="receiverName" name="receiverName" maxlength="9">
+          <button type="submit">Save</button>
+        </div>
+      </form>
+      <label class="field" for="AP_pw">AP key (8 to 63 characters)</label>
+      <div class="row">
+        <input type="text" id="AP_pw">
+        <button type="button" id="savePsk">Save</button>
+      </div>
+      <label class="field" for="iWiFiTxPower">WiFi TX power</label>
+      <select id="iWiFiTxPower">
+        <option value="78">19.5 dBm</option>
+        <option value="76">19 dBm</option>
+        <option value="74">18.5 dBm</option>
+        <option value="68">17 dBm</option>
+        <option value="60">15 dBm</option>
+        <option value="52">13 dBm</option>
+        <option value="44">11 dBm</option>
+        <option value="34">8.5 dBm</option>
+        <option value="28">7 dBm</option>
+        <option value="20">5 dBm</option>
+        <option value="8">2 dBm</option>
+        <option value="-4">-1 dBm</option>
+      </select>
+      <label class="check"><input type="checkbox" id="bCloseAP"> Close AP when connected to WiFi</label>
+      <p class="hint">Effective after restart.</p>
+    </section>
+  </div>
+
+  <div id="ports"></div>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+  var $ = function (id) { return document.getElementById(id); };
+  var NAMES = ['COM0', 'COM1', 'COM2', 'COM_BT'];
+  var BAUDS = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200];
+
+  function options(list) {
+    return list.map(function (v) { return '<option value="' + v + '">' + v + '</option>'; }).join('');
+  }
+
+  function textForm(id, label) {
+    return '<form><label class="field" for="' + id + '">' + label + '</label><div class="row">' +
+           '<input type="text" id="' + id + '" name="' + id + '"><button type="submit">Save</button></div></form>';
+  }
+
+  function portCard(name, n) {
+    var bt = name === 'COM_BT';
+    var suffix = bt ? '_BT' : n;
+    var html = '<h2>' + (bt ? 'COM_BT (Bluetooth)' : name) + '</h2>';
+    if (!bt) {
+      html += '<div class="row">' +
+        '<select id="' + name + 'Baudrate" aria-label="Baud rate">' + options(BAUDS) + '</select>' +
+        '<select id="' + name + 'Data" aria-label="Data bits">' + options([8, 7]) + '</select>' +
+        '<select id="' + name + 'Parity" aria-label="Parity">' + options(['N', 'E', 'O']) + '</select>' +
+        '<select id="' + name + 'Stop" aria-label="Stop bits">' + options([1, 2]) + '</select></div>' +
+        '<label class="check"><input type="checkbox" id="' + name + 'Invert"> Invert signal (RX and TX)</label>';
+      if (n === 0) html += '<p class="hint">Inverting COM0 also affects the USB serial console.</p>';
+    }
+    html += textForm('TCPPort' + suffix, 'TCP port (effective after restart)');
+    html += '<fieldset><legend>Forward received data to</legend>';
+    NAMES.forEach(function (target) {
+      var id = name + 'x' + target;
+      html += '<label class="check"><input type="checkbox" id="' + id + '"> ' + target +
+              (target === name ? ' (loopback)' : '') + '</label>';
+    });
+    html += '</fieldset><fieldset><legend>NMEA filter (up to 2 sentences, separated by space)</legend>' +
+            textForm('NMEAPass' + suffix, 'Pass only') + textForm('NMEABlock' + suffix, 'Block') + '</fieldset>';
+    return '<section class="panel" hidden>' + html + '</section>';
+  }
+
+  $('ports').innerHTML = NAMES.map(portCard).join('');
+
+  var panels = document.querySelectorAll('.panel');
+  var TABS = ['WiFi', 'COM0', 'COM1', 'COM2', 'Bluetooth'];
+  $('tabs').innerHTML = TABS.map(function (t) { return '<button type="button" role="tab">' + t + '</button>'; }).join('');
+
+  // the selected tab is kept in the address, so it survives a reload
+  function showTab(n) {
+    if (!panels[n]) n = 0;
+    panels.forEach(function (p, i) { p.hidden = i !== n; });
+    Array.prototype.forEach.call($('tabs').children, function (b, i) { b.setAttribute('aria-selected', i === n); });
+    history.replaceState(null, '', '#' + n);
+  }
+  Array.prototype.forEach.call($('tabs').children, function (b, i) { b.onclick = function () { showTab(i); }; });
+  showTab(Number(location.hash.slice(1)) || 0);
+
+  var toastTimer;
+  function toast(text, error) {
+    var t = $('toast');
+    t.textContent = text;
+    t.className = error ? 'error' : '';
+    t.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.style.display = 'none'; }, 2500);
+  }
+
+  function request(url, options) {
+    return fetch(url, options).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    });
+  }
+
+  function send(url, options) {
+    request(url, options).then(function (text) { toast(text); })
+      .catch(function (e) { toast('Not saved: ' + e.message, true); });
+  }
+
+  function set(name, value) {
+    send('/set?' + name + '=' + encodeURIComponent(value));
+  }
+
+  // selects and checkboxes are saved as soon as they change
+  document.addEventListener('change', function (e) {
+    var el = e.target;
+    if (el.type === 'checkbox') set(el.id, el.checked ? 1 : 0);
+    else if (el.tagName === 'SELECT') set(el.id, el.value);
+  });
+
+  // text fields are saved with their button
+  document.addEventListener('submit', function (e) {
+    e.preventDefault();
+    send('/set', { method: 'POST', body: new URLSearchParams(new FormData(e.target)) });
+  });
+
+  $('savePsk').onclick = function () {
+    var v = $('AP_pw').value;
+    if (v.length < 8 || v.length > 63) { toast('8 to 63 characters allowed', true); return; }
+    set('AP_pw', v);
+  };
+
+  $('restart').onclick = function () {
+    if (confirm('Restart the bridge now?')) location.href = '/restart';
+  };
+
+  // /loadRootData returns one "id|value|type" entry per line
+  request('/loadRootData').then(function (data) {
+    data.split('\n').forEach(function (line) {
+      var f = line.split('|');
+      var el = $(f[0]);
+      if (!el) return;
+      if (f[2] === 'input') el.value = f[1].trim();
+      else if (f[2] === 'chk') el.checked = f[1] === 'checked';
+      else if (f[2] === 'div') el.textContent = f[1];
+    });
+    document.title = $('headline').textContent + ' - Settings';
+  }).catch(function (e) { toast('Could not load settings: ' + e.message, true); });
+</script>
+</body>
+</html>

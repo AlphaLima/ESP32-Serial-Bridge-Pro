@@ -69,6 +69,7 @@ struct UARTParam {
   long Data;
   int RxPin;
   int TxPin;
+  boolean Invert;              // invert RX and TX signal levels
   boolean xCOM[NUM_HW_COM];
   int NoNMEAPass;
   int NoNMEABlock;
@@ -173,7 +174,7 @@ void InitSerial(int No)
   pinMode(COM[No].RxPin, INPUT_PULLUP);
   pinMode(COM[No].TxPin, INPUT_PULLUP);
 //  if (Debug_COM != NULL) Debug_COM->printf("Open COM%u: %uBd %1u%c%1u <==> Port:%u\n", No, COM[No].Baudrate, COM[No].Data, COM[No].Parity, COM[No].Stop, COM[No].Port);
-  HW_SERIAL[No]->begin(COM[No].Baudrate, ulParam, COM[No].RxPin, COM[No].TxPin );
+  HW_SERIAL[No]->begin(COM[No].Baudrate, ulParam, COM[No].RxPin, COM[No].TxPin, COM[No].Invert );
 
 
   if (Debug_COM != NULL) Debug_COM->printf("Open COM%u: %uBd %1u%c%1u <==> Port:%u\n", No, COM[No].Baudrate, COM[No].Data, COM[No].Parity, COM[No].Stop, COM[No].Port);
@@ -214,6 +215,10 @@ void saveConfig() {
   preferences.putChar("COM0Parity", COM[0].Parity);
   preferences.putChar("COM1Parity", COM[1].Parity);
   preferences.putChar("COM2Parity", COM[2].Parity);
+
+  preferences.putBool("COM0Invert", COM[0].Invert);
+  preferences.putBool("COM1Invert", COM[1].Invert);
+  preferences.putBool("COM2Invert", COM[2].Invert);
 
   preferences.putBool("COM0xCOM0", COM[0].xCOM[0]);
   preferences.putBool("COM0xCOM1", COM[0].xCOM[1]);
@@ -298,6 +303,10 @@ void loadConfig() {
   COM[0].Parity = preferences.getChar("COM0Parity", 'N');
   COM[1].Parity = preferences.getChar("COM1Parity", 'N');
   COM[2].Parity = preferences.getChar("COM2Parity", 'N');
+
+  COM[0].Invert = preferences.getBool("COM0Invert", false);
+  COM[1].Invert = preferences.getBool("COM1Invert", false);
+  COM[2].Invert = preferences.getBool("COM2Invert", false);
 
   COM[0].xCOM[0] = preferences.getBool("COM0xCOM0", false);
   COM[0].xCOM[1] = preferences.getBool("COM0xCOM1", false);
@@ -657,6 +666,19 @@ void handleSetting(AsyncWebServerRequest *request) {
       }
       if (p->name() == "COM2Parity") {
         COM[2].Parity =  (char) (p->value().charAt(0));
+        InitSerial(2);
+      }
+
+      if (p->name() == "COM0Invert") {
+        COM[0].Invert = (p->value() != "0");
+        InitSerial(0);
+      }
+      if (p->name() == "COM1Invert") {
+        COM[1].Invert = (p->value() != "0");
+        InitSerial(1);
+      }
+      if (p->name() == "COM2Invert") {
+        COM[2].Invert = (p->value() != "0");
         InitSerial(2);
       }
 
@@ -1024,6 +1046,8 @@ void setup_webserver(void *) {
 
     for (int i = 0; i < NUM_HW_COM-1; i++)
     {
+      values += "COM"; values += i; values += "Invert|"; values += COM[i].Invert ? "checked" : ""; values += "|chk\n";
+
       sprintf(szTmp, "NMEAPass%u|", i);
       values += szTmp;
       for (int j = 0; j < MAX_NO_FILTER  ; j++)

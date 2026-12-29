@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restarting</title>
+<style>
+  body { font:16px system-ui,Arial,sans-serif; text-align:center; margin-top:20vh; }
+  @media (prefers-color-scheme: dark) { body { background:#111827; color:#f3f4f6; } }
+</style>
+</head>
+<body>
+<h2>Restarting...</h2>
+<p id="status">Please wait.</p>
+<script>
+  // try the start page until the bridge answers again
+  function retry() {
+    var abort = new AbortController();
+    var timeout = setTimeout(function () { abort.abort(); }, 2000);
+    fetch('/', { cache: 'no-store', signal: abort.signal }).then(function (r) {
+      if (!r.ok) throw new Error();
+      location.href = '/';
+    }).catch(function () {
+      document.getElementById('status').textContent = 'Still waiting. Reconnect to the WiFi if needed.';
+      setTimeout(retry, 3000);
+    }).then(function () { clearTimeout(timeout); });
+  }
+  setTimeout(retry, 8000);
+</script>
+</body>
+</html>

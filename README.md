@@ -26,6 +26,13 @@ https://github.com/espressif/arduino-esp32
 
 In some cases the memory layout is too small for this sketch. If you face this problem you can either disable Bluetooth by removing ***#define BLUETOOTH*** in config.h or change the partition size as described here: https://desire.giesecke.tk/index.php/2018/04/20/change-partition-size-arduino-ide/
 
+**Web page:**  
+The configuration website is in `ESP32-Serial-Bridge-pro/data/`. Upload this folder to the SPIFFS partition of the ESP32 (in Arduino IDE 2 this needs a SPIFFS upload plugin), in addition to the sketch.
+
+**Inverted signals:**  
+Each of COM0 to COM2 has an option "Invert signal" which inverts RX and TX of that port in software. No external inverter is needed for the logic inversion; voltage levels must still be safe for the ESP32 (3.3 V).
+
+
 **Arduino hardware configuration:**  
 https://github.com/AlphaLima/ESP32-Serial-Bridge-Pro/blob/main/Arduino%20Settings.png
 
