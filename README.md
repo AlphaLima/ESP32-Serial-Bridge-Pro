@@ -31,6 +31,10 @@ The sketch does not fit into the default partition (1.2MB APP). Select "Minimal 
 **Web page:**  
 The configuration website is in `ESP32-Serial-Bridge-pro/data/`. Upload this folder to the SPIFFS partition of the ESP32 (in Arduino IDE 2 this needs a SPIFFS upload plugin), in addition to the sketch.
 
+**Firmware update over WiFi:**  
+Set an update password once on the web page (tab "Update"). Then upload a `.bin` file from the [releases](https://github.com/AlphaLima/ESP32-Serial-Bridge-Pro/releases) there: `-bt` with Bluetooth, `-nobt` without. The Arduino IDE can also update over the network and asks for the same password. Without a password the web update is disabled. A forgotten password is removed by erasing the flash via USB.
+
+
 **Inverted signals:**  
 Each of COM0 to COM2 has an option "Invert signal" which inverts RX and TX of that port in software. No external inverter is needed for the logic inversion; voltage levels must still be safe for the ESP32 (3.3 V).
 
@@ -94,3 +98,7 @@ Serial parameters, signal inversion, TCP port, forwarding and NMEA filter
 
 <img width="760" alt="Bluetooth tab" src="images/web-bluetooth.png">
 
+### Update
+Firmware update and update password
+
+<img width="760" alt="Update tab" src="images/web-update.png">

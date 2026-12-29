@@ -8,6 +8,7 @@
 //#include <ESPAsyncWebServer.h>
 #include <SPIFFS.h>
 #include <SPIFFSEditor.h>
+#include <Update.h>
 #include "global.h"
 #ifdef OTA_HANDLER
 #include <ArduinoOTA.h>
@@ -359,6 +360,7 @@ void loadConfig() {
   WiFi_pw = preferences.getString("WiFi_pw", "");
   iWiFiSearchTime = preferences.getInt("iWiFiSearchTime", 0);
   iWiFiTxPower = preferences.getInt("iWiFiTxPower",20);
+  otaPassword = preferences.getString("OtaPw", OTA_PASSWORD);
   
   // Close the Preferences
   preferences.end();
@@ -812,6 +814,75 @@ void handleRestart(AsyncWebServerRequest *request) {
 
 
 //////////////////////////////////////////////////////////////////////////
+// Firmware update via the web page //////////////////////////////////////
+AsyncWebServerRequest *updateRequest = NULL; // upload in progress
+unsigned long restartAt = 0;                 // restart requested after update
+
+bool updateAllowed(AsyncWebServerRequest *request) {
+  return otaPassword.length() > 0 && request->authenticate("admin", otaPassword.c_str());
+}
+
+// set the first password, or change it with the current one
+void handleOtaPassword(AsyncWebServerRequest *request) {
+  if (otaPassword.length() > 0 && !updateAllowed(request)) {
+    request->send(401, "text/plain", "Wrong current password");
+    return;
+  }
+  String pw = request->hasParam("pw", true) ? request->getParam("pw", true)->value() : String("");
+  if (pw.length() < 8 || pw.length() > 63) {
+    request->send(400, "text/plain", "8 to 63 characters required");
+    return;
+  }
+  otaPassword = pw;
+  preferences.begin("LK8000Bridge", false);
+  preferences.putString("OtaPw", otaPassword);
+  preferences.end();
+  request->send(HTTP_STATUS_OK, "text/plain", "Password saved");
+}
+
+// called for every received chunk of the file
+void handleUpdateUpload(AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final) {
+  if (index == 0) {
+    if (!updateAllowed(request) || Update.isRunning()) return;
+    // only the application image may be written here
+    if (!filename.endsWith(".bin") || filename.indexOf("bootloader") >= 0 ||
+        filename.indexOf("partitions") >= 0 || filename.indexOf("merged") >= 0) return;
+    if (!Update.begin(UPDATE_SIZE_UNKNOWN)) return;
+    updateRequest = request;
+    request->onDisconnect([request]() {
+      if (updateRequest == request) { // connection lost before the end
+        Update.abort();
+        updateRequest = NULL;
+      }
+    });
+  }
+  if (updateRequest != request) return;
+  if (!Update.hasError() && Update.write(data, len) != len) Log.println("Update write failed");
+  if (final && !Update.hasError()) Update.end(true);
+}
+
+// called once after the upload
+void handleUpdate(AsyncWebServerRequest *request) {
+  if (!updateAllowed(request)) {
+    request->send(401, "text/plain", "Wrong password");
+    return;
+  }
+  if (updateRequest != request) {
+    request->send(400, "text/plain", "File rejected or another update is running");
+    return;
+  }
+  updateRequest = NULL;
+  if (Update.hasError() || !Update.isFinished()) {
+    String error = Update.errorString();
+    Update.abort();
+    request->send(500, "text/plain", "Update failed: " + error);
+    return;
+  }
+  request->send(HTTP_STATUS_OK, "text/plain", "Update successful, restarting");
+  restartAt = millis() + 1000;
+}
+
+//////////////////////////////////////////////////////////////////////////
 // WiFi relatedd stuff ///////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////
 void setup_wifi(void*) {
@@ -931,6 +1002,8 @@ void setup_webserver(void *) {
   });
 
   server.on("/set",  HTTP_ANY, handleSetting); //access protected
+  server.on("/update", HTTP_POST, handleUpdate, handleUpdateUpload);
+  server.on("/otapassword", HTTP_POST, handleOtaPassword);
   server.onNotFound([](AsyncWebServerRequest * request) {    
     Log.printf("NOT_FOUND: ");
     if (request->method() == HTTP_GET)
@@ -1094,6 +1167,7 @@ void setup_webserver(void *) {
 #ifndef BT_HANDLER_NEU
     values += "noBT|1|flag\n"; // the web page hides everything Bluetooth
 #endif
+    if (otaPassword.length() == 0) values += "noUpdate|1|flag\n";
     values += "updateView|click|button";
 
 
@@ -1270,6 +1344,7 @@ void setup() {
   // provided IP to all DNS request
 
 
+  if (otaPassword.length() > 0) ArduinoOTA.setPassword(otaPassword.c_str());
   ArduinoOTA.begin();
                      /* Core where the task should run */
 #endif // OTA_HANDLER   
@@ -1479,6 +1554,7 @@ void loop() {
 #ifdef OTA_HANDLER
   ArduinoOTA.handle();
 #endif // OTA_HANDLER
+  if (restartAt != 0 && (long)(millis() - restartAt) >= 0) ESP.restart();
  
   for(int i= 0 ; i < NUM_HW_COM ; i++){  
 #ifdef  TASK_HANDLER    

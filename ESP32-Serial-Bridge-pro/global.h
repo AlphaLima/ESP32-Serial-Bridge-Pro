@@ -1,7 +1,7 @@
 #ifndef GLOBAL_H
 #define GLOBAL_H
 
-#define VERSION "1.08"
+#define VERSION "1.09"
 /* Version history
  *  V0.01   22.11.2017  First ESP32 port
  */
@@ -31,6 +31,12 @@ String receiverName = "LK8000";
 bool openAP = true;
 bool connectFailed=false;
 
+
+// Default password for firmware updates over WiFi (web page and Arduino IDE).
+// It can be set on the web page (tab "Update") and is then stored on the device.
+// Empty: the update on the web page is disabled, Arduino OTA works without password.
+#define OTA_PASSWORD ""
+String otaPassword = OTA_PASSWORD;
 
 // Debugging
 // COM0 is a bridged device port: debug text is only written if debug is true

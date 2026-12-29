@@ -1,0 +1,66 @@
+name: Build and release
+
+# Every push builds both variants. A tag v* also creates a release with the update files.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ESP32_URL: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: arduino/setup-arduino-cli@v2
+
+      - name: Install ESP32 core and libraries
+        run: |
+          arduino-cli core update-index --additional-urls "$ESP32_URL"
+          arduino-cli core install esp32:esp32@3.3.11 --additional-urls "$ESP32_URL"
+          arduino-cli lib install "AsyncTCP@1.1.4" "ESPAsyncWebSrv@1.2.9"
+
+      - name: Build with and without Bluetooth
+        run: |
+          src=ESP32-Serial-Bridge-pro
+          mkdir -p dist
+          for variant in bt nobt; do
+            sketch=build/$variant/ESP32_Serial_Bridge_pro
+            mkdir -p "$sketch"
+            cp $src/*.ino $src/*.h "$sketch/"
+            partition=min_spiffs
+            if [ $variant = nobt ]; then
+              sed -i 's|^#define BT_HANDLER_NEU|//#define BT_HANDLER_NEU|' "$sketch/ESP32_Serial_Bridge_pro.ino"
+              partition=default
+            fi
+            arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=$partition --output-dir out/$variant "$sketch"
+            cp out/$variant/ESP32_Serial_Bridge_pro.ino.bin "dist/ESP32_Serial_Bridge_pro-$GITHUB_REF_NAME-$variant.bin"
+          done
+          (cd $src && zip -r ../dist/webpage-data.zip data)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: dist/
+
+      - name: Create release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'EOF'
+          Update files for the web page (tab "Update") or espota:
+
+          * `...-bt.bin`: with Bluetooth. The device must already use the partition scheme "Minimal SPIFFS (1.9MB APP with OTA)".
+          * `...-nobt.bin`: without Bluetooth, also fits the default partition scheme.
+
+          The web page is not part of these files. If it changed, upload `webpage-data.zip` (folder `data/`) to SPIFFS.
+          The first installation is done via USB with the Arduino IDE, see the README.
+          EOF
+          gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag

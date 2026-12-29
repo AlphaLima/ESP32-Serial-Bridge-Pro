@@ -36,6 +36,8 @@
   nav button { background:none; color:var(--muted); border-radius:0; border-bottom:3px solid transparent; }
   nav button[aria-selected=true] { color:var(--accent); border-bottom-color:var(--accent); font-weight:600; }
   .panel[hidden] { display:none; }
+  input[type=file] { max-width:100%; color:var(--text); }
+  progress { width:100%; margin-top:10px; }
   #toast { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); padding:8px 16px;
     border-radius:8px; background:#111827; color:#fff; display:none; }
   #toast.error { background:#b91c1c; }
@@ -113,6 +115,29 @@
   </div>
 
   <div id="ports"></div>
+
+  <section class="panel" hidden>
+    <h2>Firmware update</h2>
+    <p class="hint" id="updateOff" hidden>Disabled until an update password is set below.</p>
+    <label class="field" for="updateFile">Firmware file (ESP32_Serial_Bridge_pro.ino.bin)</label>
+    <input type="file" id="updateFile" accept=".bin">
+    <label class="field" for="updatePw">Update password</label>
+    <div class="row">
+      <input type="password" id="updatePw" autocomplete="off">
+      <button type="button" id="upload">Upload</button>
+    </div>
+    <progress id="progress" max="100" value="0" hidden></progress>
+    <p class="hint" id="updateResult"></p>
+    <fieldset>
+      <legend>Set or change the update password</legend>
+      <label class="field" for="newPw">New password (8 to 63 characters)</label>
+      <div class="row">
+        <input type="password" id="newPw" autocomplete="new-password">
+        <button type="button" id="saveOtaPw">Save</button>
+      </div>
+      <p class="hint">To change it, enter the current one above. The Arduino IDE uses the new one after a restart.</p>
+    </fieldset>
+  </section>
 </main>
 <div id="toast" role="status"></div>
 
@@ -158,7 +183,7 @@
   $('ports').innerHTML = NAMES.map(portCard).join('');
 
   var panels = document.querySelectorAll('.panel');
-  var TABS = ['WiFi', 'COM0', 'COM1', 'COM2', 'Bluetooth'];
+  var TABS = ['WiFi', 'COM0', 'COM1', 'COM2', 'Bluetooth', 'Update'];
   $('tabs').innerHTML = TABS.map(function (t) { return '<button type="button" role="tab">' + t + '</button>'; }).join('');
 
   // the selected tab is kept in the address, so it survives a reload
@@ -220,6 +245,54 @@
     if (confirm('Restart the bridge now?')) location.href = '/restart';
   };
 
+  function authorization() {
+    return 'Basic ' + btoa(unescape(encodeURIComponent('admin:' + $('updatePw').value)));
+  }
+
+  $('saveOtaPw').onclick = function () {
+    var pw = $('newPw').value;
+    if (pw.length < 8 || pw.length > 63) { toast('8 to 63 characters required', true); return; }
+    fetch('/otapassword', { method: 'POST', headers: { Authorization: authorization() },
+                            body: new URLSearchParams({ pw: pw }) })
+      .then(function (r) {
+        return r.text().then(function (text) {
+          toast(text, !r.ok);
+          if (!r.ok) return;
+          $('updatePw').value = pw;
+          $('newPw').value = '';
+          $('updateOff').hidden = true;
+          $('upload').disabled = false;
+        });
+      }).catch(function (e) { toast('Not saved: ' + e.message, true); });
+  };
+
+  // XMLHttpRequest instead of fetch to show the upload progress
+  $('upload').onclick = function () {
+    var file = $('updateFile').files[0];
+    if (!file) { toast('Select a .bin file first', true); return; }
+    var body = new FormData();
+    body.append('firmware', file, file.name);
+    var xhr = new XMLHttpRequest();
+    function done(text) {
+      $('updateResult').textContent = text;
+      $('upload').disabled = false;
+    }
+    xhr.open('POST', '/update');
+    xhr.setRequestHeader('Authorization', authorization());
+    xhr.upload.onprogress = function (e) {
+      if (e.lengthComputable) $('progress').value = 100 * e.loaded / e.total;
+    };
+    xhr.onload = function () {
+      done(xhr.responseText);
+      if (xhr.status === 200) setTimeout(function () { location.href = '/restart.htm'; }, 500);
+    };
+    xhr.onerror = function () { done('Upload failed: connection lost'); };
+    $('upload').disabled = true;
+    $('progress').hidden = false;
+    $('updateResult').textContent = 'Uploading...';
+    xhr.send(body);
+  };
+
   // firmware built without Bluetooth: drop its tab, its panel and the COM_BT targets
   function removeBluetooth() {
     var n = TABS.indexOf('Bluetooth');
@@ -236,6 +309,7 @@
     data.split('\n').forEach(function (line) {
       var f = line.split('|');
       if (f[0] === 'noBT') { removeBluetooth(); return; }
+      if (f[0] === 'noUpdate') { $('updateOff').hidden = false; $('upload').disabled = true; return; }
       var el = $(f[0]);
       if (!el) return;
       if (f[2] === 'input') el.value = f[1].trim();
