@@ -15,6 +15,7 @@ IP Address:  	192.168.4.1
 192.168.4.1:8880 <-> COM0  
 192.168.4.1:8881 <-> COM1  
 192.168.4.1:8882 <-> COM2  
+192.168.4.1:8883 <-> Bluetooth  
 
 
 ===============================================================
@@ -24,7 +25,8 @@ https://github.com/espressif/arduino-esp32
 
 ===============================================================
 
-In some cases the memory layout is too small for this sketch. If you face this problem you can either disable Bluetooth by removing ***#define BLUETOOTH*** in config.h or change the partition size as described here: https://desire.giesecke.tk/index.php/2018/04/20/change-partition-size-arduino-ide/
+**Partition scheme:**  
+The sketch does not fit into the default partition (1.2MB APP). Select "Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)" in the Arduino IDE under Tools > Partition Scheme. Bluetooth can be disabled by removing ***#define BT_HANDLER_NEU*** at the top of the .ino file.
 
 **Web page:**  
 The configuration website is in `ESP32-Serial-Bridge-pro/data/`. Upload this folder to the SPIFFS partition of the ESP32 (in Arduino IDE 2 this needs a SPIFFS upload plugin), in addition to the sketch.
@@ -34,6 +36,7 @@ Each of COM0 to COM2 has an option "Invert signal" which inverts RX and TX of th
 
 
 **Arduino hardware configuration:**  
+The screenshot shows the board settings; for "Partition Scheme" use the value named above instead of the one shown.  
 https://github.com/AlphaLima/ESP32-Serial-Bridge-Pro/blob/main/Arduino%20Settings.png
 
 ===============================================================
