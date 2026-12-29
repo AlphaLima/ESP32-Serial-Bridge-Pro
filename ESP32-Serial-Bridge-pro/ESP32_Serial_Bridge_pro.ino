@@ -31,7 +31,8 @@ void TaskHandler(void* PortNumber) ;
 #else
   #define NUM_HW_COM 3
 #endif
-#define BT_IDX     3
+#define BT_IDX     3              // also the number of hardware UARTs
+#define NUM_TARGETS (BT_IDX + 1)  // forwarding targets incl. Bluetooth, even if disabled
 #define DEBUG_COM_PORT 0
 #define MAX_NO_FILTER 2
 
@@ -70,7 +71,7 @@ struct UARTParam {
   int RxPin;
   int TxPin;
   boolean Invert;              // invert RX and TX signal levels
-  boolean xCOM[NUM_HW_COM];
+  boolean xCOM[NUM_TARGETS];
   int NoNMEAPass;
   int NoNMEABlock;
   String NMEAPass[MAX_NO_FILTER];
@@ -328,7 +329,7 @@ void loadConfig() {
   COM_BT.xCOM[2] = preferences.getBool("COM_BTxCOM2", false);
   COM_BT.xCOM[3] = preferences.getBool("COM_BTxCOM_BT", false);
 
-  for (int i = 0; i < NUM_HW_COM-1; i++)
+  for (int i = 0; i < BT_IDX; i++)
   {
     COM[i].NoNMEAPass = 0;
     COM[i].NoNMEABlock = 0;
@@ -1044,7 +1045,7 @@ void setup_webserver(void *) {
     values += "COM2Parity|"; values += COM[2].Parity; values += "|input\n";
 
 
-    for (int i = 0; i < NUM_HW_COM-1; i++)
+    for (int i = 0; i < BT_IDX; i++)
     {
       values += "COM"; values += i; values += "Invert|"; values += COM[i].Invert ? "checked" : ""; values += "|chk\n";
 
@@ -1090,6 +1091,9 @@ void setup_webserver(void *) {
     values += "iWiFiSearchTime|"; values += iWiFiSearchTime; values += "|input\n";
      values += "iWiFiTxPower|"; values += iWiFiTxPower; values += "|input\n";
     //values += "bPolyPosCorr|";values += bPolyPosCorr?"checked":"";values += "|chk\n";
+#ifndef BT_HANDLER_NEU
+    values += "noBT|1|flag\n"; // the web page hides everything Bluetooth
+#endif
     values += "updateView|click|button";
 
 
@@ -1202,12 +1206,14 @@ void setup() {
   static WiFiServer server_0(COM[0].Port);
   static WiFiServer server_1(COM[1].Port);
   static WiFiServer server_2(COM[2].Port);
-  static WiFiServer server_3(COM_BT.Port);
 
   hwserver[0] = &server_0;
   hwserver[1] = &server_1;
   hwserver[2] = &server_2;
-  hwserver[3] = &server_3;
+#ifdef BT_HANDLER_NEU
+  static WiFiServer server_3(COM_BT.Port);
+  hwserver[BT_IDX] = &server_3;
+#endif
   setup_spiffs();
   setup_wifi(NULL);
   setup_webserver(NULL);

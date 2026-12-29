@@ -27,6 +27,7 @@
     width:100%; min-width:0; padding:6px 8px; font:inherit; color:var(--text);
     background:var(--card); border:1px solid var(--line); border-radius:6px; }
   button { padding:6px 12px; font:inherit; border:0; border-radius:6px; background:var(--accent); color:#fff; cursor:pointer; white-space:nowrap; }
+  [hidden] { display:none !important; }
   .check { display:flex; align-items:center; gap:8px; margin-top:8px; }
   .hint { font-size:12px; color:var(--muted); margin:6px 0 0; }
   fieldset { border:0; border-top:1px solid var(--line); margin:14px 0 0; padding:6px 0 0; }
@@ -219,10 +220,22 @@
     if (confirm('Restart the bridge now?')) location.href = '/restart';
   };
 
+  // firmware built without Bluetooth: drop its tab, its panel and the COM_BT targets
+  function removeBluetooth() {
+    var n = TABS.indexOf('Bluetooth');
+    if (location.hash === '#' + n) showTab(0);
+    $('tabs').children[n].hidden = true;
+    panels[n].hidden = true;
+    NAMES.slice(0, 3).forEach(function (name) { $(name + 'xCOM_BT').parentNode.hidden = true; });
+    var key = document.querySelector('label[for=receiverName]');
+    key.textContent = 'Receiver name (SSID)';
+  }
+
   // /loadRootData returns one "id|value|type" entry per line
   request('/loadRootData').then(function (data) {
     data.split('\n').forEach(function (line) {
       var f = line.split('|');
+      if (f[0] === 'noBT') { removeBluetooth(); return; }
       var el = $(f[0]);
       if (!el) return;
       if (f[2] === 'input') el.value = f[1].trim();

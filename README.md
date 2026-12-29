@@ -26,7 +26,7 @@ https://github.com/espressif/arduino-esp32
 ===============================================================
 
 **Partition scheme:**  
-The sketch does not fit into the default partition (1.2MB APP). Select "Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)" in the Arduino IDE under Tools > Partition Scheme.
+The sketch does not fit into the default partition (1.2MB APP). Select "Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)" in the Arduino IDE under Tools > Partition Scheme. Without Bluetooth it fits into the default partition: comment out ***#define BT_HANDLER_NEU*** at the top of the .ino file. The web page then hides the Bluetooth settings.
 
 **Web page:**  
 The configuration website is in `ESP32-Serial-Bridge-pro/data/`. Upload this folder to the SPIFFS partition of the ESP32 (in Arduino IDE 2 this needs a SPIFFS upload plugin), in addition to the sketch.
